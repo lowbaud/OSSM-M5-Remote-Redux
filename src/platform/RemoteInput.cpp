@@ -42,8 +42,10 @@ constexpr std::uint8_t kRightButtonPin = 34;
 void RemoteInput::begin() {
     pendingEvents_ = {};
     suppressLeftClick_ = false;
-    previousCounts_.fill(0);
-    countRemainders_.fill(0);
+    const std::uint32_t now = millis();
+    for (DetentCounter& counter : detentCounters_) {
+        counter.begin(now);
+    }
 
     // The expansion board provides 10 kOhm pull-ups for the encoder signals.
     ESP32Encoder::useInternalWeakPullResistors = puType::none;
@@ -72,14 +74,10 @@ void RemoteInput::update() {
         suppressLeftClick_ = false;
     }
 
+    const std::uint32_t now = millis();
     for (std::size_t index = 0; index < encoders_.size(); ++index) {
-        const std::int64_t currentCount = encoders_[index].getCount();
-        countRemainders_[index] += currentCount - previousCounts_[index];
-        previousCounts_[index] = currentCount;
-
-        const std::int64_t detents = countRemainders_[index] / kCountsPerDetent;
-        countRemainders_[index] -= detents * kCountsPerDetent;
-        pendingEvents_.encoderSteps[index] += static_cast<std::int32_t>(detents);
+        pendingEvents_.encoderSteps[index] +=
+            detentCounters_[index].update(encoders_[index].getCount(), now);
     }
 }
 

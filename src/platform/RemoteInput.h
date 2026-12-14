@@ -3,6 +3,8 @@
 #include <ESP32Encoder.h>
 #include <OneButton.h>
 
+#include "DetentCounter.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -38,14 +40,11 @@ class RemoteInput {
     void suppressLeftClick();
 
   private:
-    static constexpr std::int64_t kCountsPerDetent = 2;
-
     std::array<ESP32Encoder, RemoteInputEvents::kEncoderCount> encoders_{};
     OneButton mxButton_{};
     OneButton leftButton_{};
     OneButton rightButton_{};
-    std::array<std::int64_t, RemoteInputEvents::kEncoderCount> previousCounts_{};
-    std::array<std::int64_t, RemoteInputEvents::kEncoderCount> countRemainders_{};
+    std::array<DetentCounter, RemoteInputEvents::kEncoderCount> detentCounters_{};
     RemoteInputEvents pendingEvents_{};
     bool suppressLeftClick_ = false;
 
