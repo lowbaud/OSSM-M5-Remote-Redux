@@ -178,6 +178,12 @@ bool OssmClientWorker::begin() {
     patternMailbox_ = patternMailbox;
     client_ = client;
     client_->setClientCallbacks(&callbacks_, false);
+    // NimBLE's defaults are a 30-50 ms connection interval and a 2.56 s
+    // supervision timeout. Every command, Stop included, waits for the next
+    // connection event, so ask for 7.5-15 ms; and if the remote goes away
+    // mid-pattern the OSSM notices after 1 s instead of 2.56 s. As the
+    // central, the remote also answers the OSSM's update requests with these.
+    client_->setConnectionParams(6, 12, 0, 100);
     nextReconcileAt_ = xTaskGetTickCount();
     initialized_ = true;
     clearConnectionState();
